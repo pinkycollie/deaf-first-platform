@@ -1,345 +1,150 @@
-# DEAF-FIRST Platform
+# MBTQ Deaf-First Platform
 
-[![CI/CD Pipeline](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/ci.yml/badge.svg)](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/ci.yml)
-[![Security Scanning](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/security.yml/badge.svg)](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/security.yml)
-[![Deploy to GitHub Pages](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/deploy.yml/badge.svg)](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/deploy.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node Version](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen)](https://nodejs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue)](https://www.typescriptlang.org/)
-[![Accessibility](https://img.shields.io/badge/WCAG-2.1%20AAA-green)](https://www.w3.org/WAI/WCAG21/quickref/)
+[![CodeQL](https://github.com/pinkycollie/deaf-first-platform/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/pinkycollie/deaf-first-platform/actions/workflows/codeql.yml)
+[![Semgrep](https://github.com/pinkycollie/deaf-first-platform/actions/workflows/semgrep.yml/badge.svg?branch=main)](https://github.com/pinkycollie/deaf-first-platform/actions/workflows/semgrep.yml)
 
-A deaf-first SaaS ecosystem with AI-powered workflows and comprehensive accessibility features.
+The Deaf-First Platform is a modular ecosystem for accessible identity, communication, trust, automation, and governance. It is designed with Deaf users as the primary audience, not an accommodation layer added later.
 
-🌐 **[View Live Demo on GitHub Pages](https://pinkycollie.github.io/DEAF-FIRST-PLATFORM/)**
+## Platform Components
 
-## Overview
+| Component           | Purpose                                                  | Location                                                         |
+| ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- |
+| Frontend            | Accessible React interface                               | [`frontend/`](frontend/)                                         |
+| Backend             | Express API and webhook gateway                          | [`backend/`](backend/)                                           |
+| DeafAUTH            | Identity, authentication, and authorization              | [`Services/deafauth/`](Services/deafauth/)                       |
+| PinkSync            | Accessibility preferences and real-time synchronization  | [`Services/pinksync/`](Services/pinksync/)                       |
+| FibonRose           | Trust and optimization services                          | [`Services/fibonrose/`](Services/fibonrose/)                     |
+| Accessibility Nodes | Sign language, contrast, and simplification capabilities | [`Services/accessibility-nodes/`](Services/accessibility-nodes/) |
+| 360Magicians        | AI agent and workflow services                           | [`ai/`](ai/)                                                     |
+| DAO                 | Governance and community management specifications       | [`Services/dao/`](Services/dao/)                                 |
 
-The DEAF-FIRST Platform is a monorepo containing multiple services designed with accessibility as the primary focus. It includes authentication, real-time synchronization, AI workflows, and specialized accessibility nodes.
+## OPA Policy Governance
 
-The platform features a modern, cutting-edge showcase interface that demonstrates all services and capabilities. See [GITHUB-PAGES-SETUP.md](./GITHUB-PAGES-SETUP.md) for deployment details.
+Open Policy Agent (OPA) with Rego is the proposed policy decision layer for the ecosystem. It will evaluate operations across these domains:
 
-### 🎯 Key Features
+| Domain        | Policy responsibility                           |
+| ------------- | ----------------------------------------------- |
+| Identity      | Resource access and delegated permissions       |
+| Privacy       | Protected-data access and third-party transfers |
+| Accessibility | Preservation of required accommodations         |
+| Governance    | Lifecycle transitions and approval rules        |
+| Engineering   | Security and infrastructure policy checks       |
 
-- **♿ Accessibility First**: WCAG 2.1 AAA compliant design throughout
-- **🔐 Secure Authentication**: JWT-based auth with DeafAUTH service
-- **🔄 Real-time Sync**: WebSocket-based synchronization with PinkSync
-- **📊 AI-Powered**: OpenAI integration for intelligent workflows
-- **🏗️ Microservices Architecture**: Independent, scalable services
-- **🚀 CI/CD Pipeline**: Automated testing, security scans, and deployment
-- **🐳 Docker Ready**: Full containerization support
-- **☁️ Infrastructure as Code**: Terraform templates included
-- **🤖 Autonomous Evolution**: RAG-based system powered by Vertex AI on GCP
-- **🛡️ Deployment Gates**: Infrastructure completion checks prevent premature deployment
+MBTQ remains the authoritative system of record for governance, ownership, and lifecycle state. OPA evaluates requests and returns a decision; it does not replace the application or gateway that enforces the decision.
 
-### 📚 Documentation
+The recommended implementation order is:
 
-- **[Architecture](./ARCHITECTURE.md)** - Detailed system architecture and design
-- **[Infrastructure Completion](./INFRASTRUCTURE-COMPLETION.md)** - Infrastructure readiness requirements
-- **[Contributing Guide](./CONTRIBUTING.md)** - How to contribute to this project
-- **[Quick Start](./QUICKSTART.md)** - Get up and running quickly
-- **[GitHub Pages Setup](./GITHUB-PAGES-SETUP.md)** - Deploy the showcase site
-- **[Webhook API](./WEBHOOK-API.md)** - Webhook system documentation
-- **[MCP Servers](./MCP-SERVERS.md)** - Model Context Protocol integration
-- **[Security](./SECURITY.md)** - Security policies and reporting
+1. DeafAUTH identity and authorization.
+2. PinkSync privacy, accommodation delivery, consent, and data transfer.
+3. MBTQ governance, approvals, and lifecycle transitions.
+4. PinkFlow workflow execution permissions.
+5. Pmaster-dev engineering and CI/CD policy checks.
 
-## Architecture
+### Example decision contract
 
-This is a monorepo managed with npm workspaces containing:
+```rego
+package mbtq.pinksync
 
-- **frontend**: React-based accessible user interface
-- **backend**: Express API server
-- **services/deafauth**: DeafAUTH authentication service with MCP server support (`/auth`)
-- **services/pinksync**: Real-time synchronization service (`/sync`)
-- **services/fibonrose**: Mathematical optimization engine (`/trust`)
-- **services/accessibility-nodes**: Modular accessibility features
-- **ai**: AI services for deaf-first workflows
+import rego.v1
 
-### Core Official Services
+default allow := false
 
-The platform requires three official core services to be fully configured before deployment:
+allow if {
+    input.actor.authenticated
+    input.actor.user_id == input.resource.owner_id
+    input.action == "read"
+}
 
-1. **DeafAUTH** (`/auth`) - Authentication and user management
-2. **PinkSync** (`/sync`) - Real-time synchronization
-3. **FibonRose** (`/trust`) - Trust scoring and optimization engine
+deny contains "Unauthorized protected data transfer" if {
+    input.action == "transfer"
+    input.resource.sensitivity == "protected"
+    not input.destination.approved
+}
 
-**⚠️ Important**: No code will be pushed to production until the full infrastructure is completed and configured. See [Infrastructure Completion](./INFRASTRUCTURE-COMPLETION.md) for details.
+require_approval if {
+    input.action == "share"
+    input.resource.contains_accommodation_data
+}
+```
 
-## Prerequisites
+Policy decisions should include the result, matching reason, and relevant policy metadata for audit review. Applications must enforce `allow`, `deny`, `require_approval`, and `monitor` outcomes in their own request paths.
 
-- Node.js >= 20.0.0
-- npm >= 10.0.0
-- PostgreSQL (for backend and deafauth)
-- Redis (for pinksync)
+### Proposed policy layout
+
+```text
+policies/
+├── governance/
+├── deafauth/
+├── pinksync/
+├── pinkflow/
+├── pmaster/
+├── data/
+└── tests/
+```
 
 ## Quick Start
 
-1. Clone the repository:
-```bash
-git clone https://github.com/pinkycollie/Deaf-First-Platform.git
-cd Deaf-First-Platform
-```
+Requirements:
 
-2. Install dependencies:
+- Node.js 20 or newer
+- npm 10 or newer
+- PostgreSQL for database-backed services
+- Redis for synchronization features
+
 ```bash
 npm install
-```
-
-3. Set up environment variables:
-```bash
 cp .env.example .env
-# Edit .env with your configuration
-```
-
-4. Run all services in development mode:
-```bash
+npm run build
 npm run dev
 ```
 
-## Development Scripts
-
-### Run all services
-```bash
-npm run dev
-```
-
-### Run individual services
-```bash
-npm run dev:frontend    # Frontend only
-npm run dev:backend     # Backend only
-npm run dev:deafauth    # DeafAUTH only
-npm run dev:pinksync    # PinkSync only
-npm run dev:fibonrose   # FibonRose only
-npm run dev:a11y        # Accessibility nodes only
-```
-
-### Build
-```bash
-npm run build           # Build all workspaces
-```
-
-### Testing
-```bash
-npm run test            # Run all tests
-npm run test:e2e        # Run end-to-end tests
-```
-
-### Code Quality
-```bash
-npm run lint            # Lint all workspaces
-npm run format          # Format code with Prettier
-npm run type-check      # TypeScript type checking
-```
-
-### Database
-```bash
-npm run db:setup        # Setup databases
-npm run db:migrate      # Run migrations
-npm run db:seed         # Seed databases
-```
-
-### Docker
-```bash
-npm run docker:up       # Start all services with Docker
-npm run docker:down     # Stop Docker services
-npm run docker:logs     # View Docker logs
-npm run build:docker    # Build Docker images
-```
-
-## Webhook System
-
-The platform includes a comprehensive webhook system for real-time event notifications:
+Run individual workspaces:
 
 ```bash
-# Start backend with webhook support
+npm run dev:frontend
 npm run dev:backend
-
-# Access webhook API at http://localhost:3000/api/webhooks
+npm run dev:deafauth
+npm run dev:pinksync
+npm run dev:fibonrose
+npm run dev:a11y
 ```
 
-**Features:**
-- Register and manage webhooks via REST API
-- Receive webhooks from external services (Xano, Stripe, etc.)
-- HMAC-SHA256 signature verification
-- 12 predefined event types (user, auth, document, accessibility, sync, AI)
-- Webhook delivery tracking and history
-- Test endpoints for development
+Docker Compose is available for the local deployment stack:
 
-**Documentation:**
-- [Quick Start Guide](./QUICKSTART-WEBHOOKS.md) - Get started in minutes
-- [API Reference](./WEBHOOK-API.md) - Complete API documentation
-- [Migration Guide](./WEBHOOK-MIGRATION-GUIDE.md) - Migrate from Xano
-
-## MCP Server Support
-
-The platform includes Model Context Protocol (MCP) server support in several services:
-
-- **DeafAUTH**: Authentication and user management
-- **PinkSync**: Real-time data synchronization
-- **FibonRose**: Mathematical optimization
-- **Accessibility Nodes**: Accessibility features API
-- **AI Services**: AI-powered workflows
-
-To run MCP servers individually:
 ```bash
-npm run mcp --workspace=services/deafauth
-npm run mcp --workspace=services/pinksync
-npm run mcp --workspace=services/fibonrose
-npm run mcp --workspace=services/accessibility-nodes
-npm run mcp --workspace=ai
+npm run docker:up
+npm run docker:logs
+npm run docker:down
 ```
 
-## Workspaces
+## Repository Guides
 
-Each workspace is independently versioned and can be developed, tested, and deployed separately.
+- [`QUICKSTART.md`](QUICKSTART.md) - local development and MCP setup
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) - system design
+- [`MCP-SERVERS.md`](MCP-SERVERS.md) - MCP tools and configuration
+- [`DEPLOYMENT-RUNBOOK.md`](DEPLOYMENT-RUNBOOK.md) - deployment operations
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) - contribution workflow
+- [`SECURITY.md`](SECURITY.md) - security policy
+- [`.env.example`](.env.example) - environment variables
 
-### Frontend (@deaf-first/frontend)
-- React 18 with TypeScript
-- Vite for fast development
-- Accessible UI components
-- Sign language support
+## Validation
 
-### Backend (@deaf-first/backend)
-- Express.js REST API
-- PostgreSQL database
-- JWT authentication
-- RESTful endpoints
-
-### DeafAUTH (@deaf-first/deafauth)
-- Specialized authentication service
-- Accessible authentication flows
-- MCP server for auth operations
-- User preference management
-
-### PinkSync (@deaf-first/pinksync)
-- Real-time WebSocket synchronization
-- Redis-based pub/sub
-- MCP server for sync operations
-- Event-driven architecture
-
-### FibonRose (@deaf-first/fibonrose)
-- Mathematical optimization algorithms
-- Fibonacci-based scheduling
-- MCP server for optimization queries
-- Performance analytics
-
-### Accessibility Nodes (@deaf-first/accessibility-nodes)
-- Modular accessibility features
-- Sign language interpretation
-- Visual accessibility enhancements
-- MCP server for accessibility APIs
-
-### AI Services (@deaf-first/ai)
-- AI-powered workflows
-- Natural language processing
-- Sign language generation
-- MCP server for AI operations
-
-## Environment Variables
-
-Create a `.env` file in the root directory:
-
-```env
-# Database
-DATABASE_URL=postgresql://user:password@localhost:5432/deafirst
-DEAFAUTH_DATABASE_URL=postgresql://user:password@localhost:5432/deafauth
-
-# Redis
-REDIS_URL=redis://localhost:6379
-
-# JWT
-JWT_SECRET=your-secret-key
-JWT_EXPIRY=7d
-
-# Frontend
-VITE_API_URL=http://localhost:3000
-VITE_WS_URL=ws://localhost:3001
-
-# Services
-DEAFAUTH_PORT=3002
-PINKSYNC_PORT=3003
-FIBONROSE_PORT=3004
-A11Y_PORT=3005
-AI_PORT=3006
-
-# AI Services
-OPENAI_API_KEY=your-openai-key
-
-# Webhook Configuration
-WEBHOOK_SECRET=your-webhook-secret-key-here
-
-# GCP Configuration (for Vertex AI and autonomous features)
-GCP_PROJECT_ID=your-project-id
-GCP_REGION=us-central1
-VERTEX_AI_ENABLED=true
+```bash
+npm test
+npm run test:coverage
+npm run lint
+npm run type-check
+npm run format:check
 ```
 
-## Autonomous Platform Evolution
-
-The DEAF-FIRST Platform is designed to evolve autonomously based on feedback from the deaf community:
-
-### RAG (Retrieval-Augmented Generation) System
-
-The platform uses Vertex AI on GCP to process community feedback and proposals:
-
-- **Vector Store**: Vertex AI Matching Engine for semantic search
-- **Embedding Model**: textembedding-gecko for context understanding
-- **Generation Model**: Gemini Pro for proposal generation
-- **Community Integration**: Automatic processing of feedback and suggestions
-
-### Evolution Workflow
-
-1. **Collect Feedback**: Continuous collection from deaf community
-2. **Process with RAG**: Vertex AI analyzes feedback with historical context
-3. **Generate Proposals**: AI creates improvement proposals
-4. **Community Review**: Proposals are reviewed by the community
-5. **Automatic Implementation**: Approved changes are implemented autonomously
-
-### Distributed System
-
-The platform operates as a distributed system:
-- **Microservices**: DeafAUTH, PinkSync, FibonRose
-- **Orchestration**: Kubernetes on GKE
-- **Messaging**: Cloud Pub/Sub for event-driven communication
-- **AI Integration**: Vertex AI for intelligent decision-making
-
-For more details, see [Infrastructure Completion](./INFRASTRUCTURE-COMPLETION.md).
+OpenAPI specifications are stored alongside their services. Use `npm run validate:openapi` and `npm run generate:sdk` when working on API contracts or generated clients.
 
 ## Contributing
 
-We welcome contributions! Please read our [CONTRIBUTING.md](./CONTRIBUTING.md) guide before submitting PRs.
+Use an issue or pull request for proposed changes, keep policy rules in Rego with focused test cases, and preserve auditability across identity and accessibility decisions.
 
-### Quick Contribution Steps
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes following our [code standards](./CONTRIBUTING.md#code-standards)
-4. Run tests and linting (`npm run lint && npm run test`)
-5. Commit your changes (`git commit -m 'feat: add amazing feature'`)
-6. Push to your branch (`git push origin feature/amazing-feature`)
-7. Open a Pull Request
-
-### Development Guidelines
-
-- Follow the [Conventional Commits](https://www.conventionalcommits.org/) specification
-- Maintain WCAG 2.1 AAA accessibility compliance
-- Write tests for new features
-- Update documentation as needed
-- Ensure all CI checks pass
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for repository guidelines.
 
 ## License
 
-MIT License - see LICENSE file for details
-
-## Author
-
-360 Magicians
-
-## Keywords
-
-- Deaf-first design
-- Accessibility
-- SaaS ecosystem
-- AI workflows
-- MCP server
-- Real-time synchronization
-- Sign language support
+MIT. See [`LICENSE`](LICENSE).
