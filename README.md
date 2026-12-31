@@ -1,1047 +1,150 @@
-<<<<<<< main
-[![Coverage](https://codecov.io/gh/pinkycollie/deaf-first-platform/branch/main/graph/badge.svg)](https://codecov.io/gh/pinkycollie/deaf-first-platform)
-[![Copilot code review](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/copilot-pull-request-reviewer/copilot-pull-request-reviewer/badge.svg)](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/copilot-pull-request-reviewer/copilot-pull-request-reviewer)
 # MBTQ Deaf-First Platform
 
-A comprehensive platform built with deaf-first principles, providing accessible financial services, AI-powered assistance, and decentralized governance.
- 
-## 📚 MBTQ Components
+[![CodeQL](https://github.com/pinkycollie/deaf-first-platform/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/pinkycollie/deaf-first-platform/actions/workflows/codeql.yml)
+[![Semgrep](https://github.com/pinkycollie/deaf-first-platform/actions/workflows/semgrep.yml/badge.svg?branch=main)](https://github.com/pinkycollie/deaf-first-platform/actions/workflows/semgrep.yml)
 
-This repository contains OpenAPI specifications for all five core services of the MBTQ.dev:
+The Deaf-First Platform is a modular ecosystem for accessible identity, communication, trust, automation, and governance. It is designed with Deaf users as the primary audience, not an accommodation layer added later.
 
-### 1. **DeafAUTH - Identity Cortex**
-Secure authentication system designed with deaf-first principles.
+## Platform Components
 
-- **Location**: `services/deafauth/`
-- **Base URL**: `https://api.mbtq.dev/auth` auth.mbtq.dev
-- **Documentation**: [DeafAUTH README](services/deafauth/README.md)
-- **OpenAPI Spec**: [openapi.yaml](services/deafauth/openapi/openapi.yaml)
+| Component           | Purpose                                                  | Location                                                         |
+| ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- |
+| Frontend            | Accessible React interface                               | [`frontend/`](frontend/)                                         |
+| Backend             | Express API and webhook gateway                          | [`backend/`](backend/)                                           |
+| DeafAUTH            | Identity, authentication, and authorization              | [`Services/deafauth/`](Services/deafauth/)                       |
+| PinkSync            | Accessibility preferences and real-time synchronization  | [`Services/pinksync/`](Services/pinksync/)                       |
+| FibonRose           | Trust and optimization services                          | [`Services/fibonrose/`](Services/fibonrose/)                     |
+| Accessibility Nodes | Sign language, contrast, and simplification capabilities | [`Services/accessibility-nodes/`](Services/accessibility-nodes/) |
+| 360Magicians        | AI agent and workflow services                           | [`ai/`](ai/)                                                     |
+| DAO                 | Governance and community management specifications       | [`Services/dao/`](Services/dao/)                                 |
 
-### 2. **PinkSync - Accessibility Engine**
-Real-time accessibility features and synchronization.
+## OPA Policy Governance
 
-- **Location**: `services/pinksync/`
-- **Base URL**: `https://api.mbtq.dev/sync`sync.mbtq.dev
-- **Documentation**: [PinkSync README](services/pinksync/README.md)
-- **OpenAPI Spec**: [openapi.yaml](services/pinksync/openapi/openapi.yaml)
+Open Policy Agent (OPA) with Rego is the proposed policy decision layer for the ecosystem. It will evaluate operations across these domains:
 
-### 3. **Fibonrose - Trust & Blockchain**
-Decentralized trust and verification layer.
+| Domain        | Policy responsibility                           |
+| ------------- | ----------------------------------------------- |
+| Identity      | Resource access and delegated permissions       |
+| Privacy       | Protected-data access and third-party transfers |
+| Accessibility | Preservation of required accommodations         |
+| Governance    | Lifecycle transitions and approval rules        |
+| Engineering   | Security and infrastructure policy checks       |
 
-- **Location**: `services/fibonrose/`
-- **Base URL**: `https://api.mbtq.dev/trust` trust.mbtq.dev
-- **Documentation**: [Fibonrose README](services/fibonrose/README.md)
-- **OpenAPI Spec**: [openapi.yaml](services/fibonrose/openapi/openapi.yaml)
+MBTQ remains the authoritative system of record for governance, ownership, and lifecycle state. OPA evaluates requests and returns a decision; it does not replace the application or gateway that enforces the decision.
 
-### 4. **360Magicians - AI Agents**
-Intelligent automation and assistance agents.
-===
-- **Location**: `services/magicians/`
-- **Base URL**: `https://api.mbtq.dev/magicians` magicians.mbtq.dev
-- **Documentation**: [360Magicians README](services/magicians/README.md)
-- **OpenAPI Spec**: [openapi.yaml](services/magicians/openapi/openapi.yaml)
+The recommended implementation order is:
 
-### 5. **MBTQ DAO - Governance**
-Decentralized governance and community management.
+1. DeafAUTH identity and authorization.
+2. PinkSync privacy, accommodation delivery, consent, and data transfer.
+3. MBTQ governance, approvals, and lifecycle transitions.
+4. PinkFlow workflow execution permissions.
+5. Pmaster-dev engineering and CI/CD policy checks.
 
-- **Location**: `services/dao/`
-- **Base URL**: `https://api.mbtq.dev/dao`
-- **Documentation**: [DAO README](services/dao/README.md)
-- **OpenAPI Spec**: [openapi.yaml](services/dao/openapi/openapi.yaml)
+### Example decision contract
 
-## 🚀 Features
+```rego
+package mbtq.pinksync
 
-✔ All endpoints documented with OpenAPI 3.1  
-✔ Standardized responses across all services  
-✔ Shared DeafAUTH paseto security scheme  
-✔ Tags, components, pagination, error schemas  
-✔ Cloudflare-friendly JSON-only style  
-✔ **Automated API testing with Jest**  
-✔ **SDK generation (TypeScript + Python)**  
-✔ **Interactive HTML documentation**  
-✔ **Fetch API examples for browsers**  
-✔ **Architecture documentation**  
-✔ Production-ready specifications  
+import rego.v1
 
-## 📖 Documentation
+default allow := false
 
-### Quick Links
+allow if {
+    input.actor.authenticated
+    input.actor.user_id == input.resource.owner_id
+    input.action == "read"
+}
 
-- **[Architecture Documentation](docs/ARCHITECTURE.md)** - System architecture, service relationships, and data flows
-- **[Fetch API Examples](docs/FETCH-API-EXAMPLES.md)** - Browser-compatible API examples
-- **[SDK Guide](SDK.md)** - TypeScript & Python SDK generation
-- **[Interactive HTML Docs](docs/html/index.html)** - Interactive API documentation (run `npm run docs:serve` to view)
-- **[Quick Start Guide](QUICKSTART.md)** - Get up and running quickly
+deny contains "Unauthorized protected data transfer" if {
+    input.action == "transfer"
+    input.resource.sensitivity == "protected"
+    not input.destination.approved
+}
 
-### Generate HTML Documentation
-
-```bash
-npm run generate:docs     # Generate interactive HTML docs
-npm run docs:serve        # Serve docs at http://localhost:3000
+require_approval if {
+    input.action == "share"
+    input.resource.contains_accommodation_data
+}
 ```
 
-## 🔐 Authentication
+Policy decisions should include the result, matching reason, and relevant policy metadata for audit review. Applications must enforce `allow`, `deny`, `require_approval`, and `monitor` outcomes in their own request paths.
 
-All MBTQ Universe services use DeafAUTH for authentication. Include the Bearer token in the Authorization header:
+### Proposed policy layout
 
-```bash
-Authorization: Bearer <your_token>
+```text
+policies/
+├── governance/
+├── deafauth/
+├── pinksync/
+├── pinkflow/
+├── pmaster/
+├── data/
+└── tests/
 ```
-
-### Getting Started with Authentication
-
-1. Register a new user:
-```bash
-curl -X POST https://api.mbtq.dev/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email": "user@example.com", "password": "secure_password"}'
-```
-
-2. Login to get tokens:
-```bash
-curl -X POST https://api.mbtq.dev/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email": "user@example.com", "password": "secure_password"}'
-```
-
-3. Use the access token for API calls:
-```bash
-curl -X GET https://api.mbtq.dev/sync/status \
-  -H "Authorization: Bearer <your_access_token>"
-```
-
-## 📦 API Endpoints Overview
-
-**Note:** The endpoints below show full paths including the service prefix (e.g., `/auth/`, `/sync/`). In the OpenAPI specifications, these are defined as relative paths (e.g., `/register`, `/status`) with the base URL specified in the `servers` section.
-
-### DeafAUTH Endpoints
-
-- `POST /auth/register` - User registration
-- `POST /auth/login` - User authentication
-- `GET /auth/verify` - Token verification
-- `POST /auth/refresh` - Token refresh
-
-### PinkSync Endpoints
-
-- `GET /sync/status` - Check synchronization status
-- `POST /sync/preferences` - Update accessibility preferences
-- `GET /sync/features` - List available accessibility features
-
-### Fibonrose Endpoints
-
-- `POST /trust/blockchain/verify` - Verify blockchain transaction
-- `GET /trust//trust-score` - Get trust score
-- `POST /trust/blockchain/record` - Record new transaction
-
-### 360Magicians Endpoints
-
-Comprehensive AI agent platform with 60+ endpoints including:
-
-- Agent management (CRUD operations)
-- Task execution and workflow orchestration
-- Memory and context management
-- File ingestion and RAG search
-- Tool registration and management
-- Scheduling and webhooks
-- Analytics and cost tracking
-
-See [360Magicians README](services/magicians/README.md) for complete endpoint list.
-
-### DAO Endpoints
-
-- `GET /dao/proposals` - List governance proposals
-- `POST /dao/vote` - Submit vote
-- `GET /dao/members` - List DAO members
-
-## 🔧 Environment Configuration
-
-Copy `.env.example` to `.env` and configure your environment variables:
-
-```bash
-cp .env.example .env
-```
-
-See [.env.example](.env.example) for all required configuration options.
-
-## 🌐 Integration Notes
-
-### Google API & AI SDKs
-
-**Google Cloud Integration:**
-
-- Google Cloud Vision API for visual accessibility features
-- Google Speech-to-Text for real-time captioning
-- Google Translate API for multi-language support
-- PinkSync API acts as an API broker network for partners' APIs that enhance deaf accessibility
-
-**AI SDK Integration:**
-
-The platform uses multiple AI models for comprehensive coverage:
-
-- **OpenAI**: GPT-4, GPT-4 Turbo for natural language processing
-- **Anthropic**: Claude 3 for advanced reasoning
-- **Google**: Gemini Pro for multimodal tasks
-- **TensorFlow.js**: Client-side AI processing
-- **Hugging Face Transformers**: Specialized accessibility models
-
-## 🔄 Integration with Other Repositories
-
-This platform integrates with several related repositories:
-
-- [pinkycollie/pinksync](https://github.com/pinkycollie/pinksync) - Fastify-based accessibility engine
-- [pinkycollie/deafauth-ecosystem](https://github.com/pinkycollie/deafauth-ecosystem) - Authentication ecosystem
-- [pinkycollie/fibonrose](https://github.com/pinkycollie/fibonrose) - Blockchain trust layer
-- [pinkycollie/pinkflow](https://github.com/pinkycollie/pinkflow) - Hub pipeline integrator
-
-## 🧪 Testing & Validation
-
-### Automated API Testing
-
-Run comprehensive API tests for all services:
-
-```bash
-# Install dependencies
-npm install
-
-# Run all tests
-npm test
-
-# Run tests with coverage
-npm run test:coverage
-
-# Run specific service tests
-npm test -- tests/deafauth
-npm test -- tests/pinksync
-npm test -- tests/magicians
-```
-
-See [tests/README.md](tests/README.md) for detailed testing documentation.
-
-### OpenAPI Validation
-
-Validate all OpenAPI specifications:
-
-```bash
-# Validate specs
-npm run validate:openapi
-```
-
-All specifications are validated and ready for:
-
-- Documentation generation
-- SDK generation (TypeScript, Python, Go, etc.)
-- API gateway configuration
-- Testing and mocking
-
-### SDK Generation
-
-Generate client SDKs from OpenAPI specifications:
-
-```bash
-# Generate TypeScript SDK
-npm run generate:sdk:typescript
-
-# Generate Python SDK
-npm run generate:sdk:python
-
-# Generate all SDKs
-npm run generate:sdk
-```
-
-Generated SDKs will be in the `sdks/` directory. See [SDK.md](SDK.md) for detailed documentation and usage examples.
-
-## 📚 Middleware Examples
-
-### DeafAUTH Middleware (Node.js/Express)
-
-```javascript
-const deafAuthMiddleware = async (req, res, next) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  
-  if (!token) {
-    return res.status(401).json({ error: 'No token provided' });
-  }
-  
-  try {
-    const decoded = await verifyDeafAuthToken(token);
-    req.user = decoded;
-    next();
-  } catch (error) {
-    return res.status(403).json({ error: 'Invalid token' });
-  }
-};
-
-module.exports = deafAuthMiddleware;
-```
-
-### PinkSync Middleware (Node.js/Express)
-
-```javascript
-const pinkSyncMiddleware = async (req, res, next) => {
-  const userId = req.user?.id;
-  
-  if (userId) {
-    const preferences = await getPinkSyncPreferences(userId);
-    req.accessibilityPrefs = preferences;
-  }
-  
-  next();
-};
-
-module.exports = pinkSyncMiddleware;
-```
-
-## 🎯 Quick Start for Developers
-
-### 1. Clone and Install
-
-```bash
-# Clone the repository
-git clone https://github.com/pinkycollie/DEAF-FIRST-PLATFORM.git
-cd DEAF-FIRST-PLATFORM
-
-# Install dependencies
-npm install
-```
-
-### 2. Validate OpenAPI Specifications
-
-```bash
-npm run validate:openapi
-```
-
-### 3. Run Tests
-
-```bash
-# Run all tests
-npm test
-
-# Run with coverage
-npm run test:coverage
-```
-
-### 4. Generate SDKs
-
-```bash
-# Generate TypeScript SDK
-npm run generate:sdk:typescript
-
-# Generate Python SDK
-npm run generate:sdk:python
-```
-
-### 5. Use Generated SDKs
-
-See [SDK.md](SDK.md) for usage examples with TypeScript and Python.
-
-## 🎯 Next Steps
-
-### Generate Documentation
-
-Generate interactive API documentation:
-
-```bash
-# TypeScript SDK
-openapi-generator-cli generate \
-  -i services/deafauth/openapi/openapi.yaml \
-  -g typescript-axios \
-  -o sdks/typescript/deafauth
-
-# Python SDK
-openapi-generator-cli generate \
-  -i services/deafauth/openapi/openapi.yaml \
-  -g python \
-  -o sdks/python/deafauth
-```
-
-### Option 2: Deploy with Cloudflare Workers
-
-Each service can be deployed as a Cloudflare Worker for edge computing benefits.
-
-### Option 3: Generate API Documentation
-
-Use Redoc, Swagger UI, or other documentation tools to generate interactive API documentation.
-
-### Option 4: Set Up CI/CD
-
-Implement automated testing, validation, and deployment for all services.
-
-## 📖 Additional Documentation
-
-- [Complete Infrastructure Overview](infrastructure.md)
-- Individual service README files in each service directory
-- OpenAPI specifications in `services/*/openapi/openapi.yaml`
-
-## 🤝 Contributing
-
-Contributions are welcome! Please ensure all changes maintain accessibility standards and deaf-first principles.
-
-## 📄 License
-
-See LICENSE file for details.
-
-## 🌟 Acknowledgments
-
-Built with deaf-first principles and a commitment to accessibility for all.
-# DEAF-FIRST Platform
-
-[![CI/CD Pipeline](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/ci.yml/badge.svg)](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/ci.yml)
-[![Security Scanning](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/security.yml/badge.svg)](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/security.yml)
-[![Deploy to GitHub Pages](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/deploy.yml/badge.svg)](https://github.com/pinkycollie/DEAF-FIRST-PLATFORM/actions/workflows/deploy.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node Version](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen)](https://nodejs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue)](https://www.typescriptlang.org/)
-[![Accessibility](https://img.shields.io/badge/WCAG-2.1%20AAA-green)](https://www.w3.org/WAI/WCAG21/quickref/)
-
-A deaf-first SaaS ecosystem with AI-powered workflows and comprehensive accessibility features.
-
-🌐 **[View Live Demo on GitHub Pages](https://pinkycollie.github.io/DEAF-FIRST-PLATFORM/)**
-
-## Overview
-
-The DEAF-FIRST Platform is a monorepo containing multiple services designed with accessibility as the primary focus. It includes authentication, real-time synchronization, AI workflows, and specialized accessibility nodes.
-
-The platform features a modern, cutting-edge showcase interface that demonstrates all services and capabilities. See [GITHUB-PAGES-SETUP.md](./GITHUB-PAGES-SETUP.md) for deployment details.
-
-### 🎯 Key Features
-
-- **♿ Accessibility First**: WCAG 2.1 AAA compliant design throughout
-- **🔐 Secure Authentication**: JWT-based auth with DeafAUTH service
-- **🔄 Real-time Sync**: WebSocket-based synchronization with PinkSync
-- **📊 AI-Powered**: OpenAI integration for intelligent workflows
-- **🏗️ Microservices Architecture**: Independent, scalable services
-- **🚀 CI/CD Pipeline**: Automated testing, security scans, and deployment
-- **🐳 Docker Ready**: Full containerization support
-- **☁️ Infrastructure as Code**: Terraform templates included
-
-### 📚 Documentation
-
-- **[Architecture](./ARCHITECTURE.md)** - Detailed system architecture and design
-- **[Contributing Guide](./CONTRIBUTING.md)** - How to contribute to this project
-- **[Quick Start](./QUICKSTART.md)** - Get up and running quickly
-- **[GitHub Pages Setup](./GITHUB-PAGES-SETUP.md)** - Deploy the showcase site
-- **[Webhook API](./WEBHOOK-API.md)** - Webhook system documentation
-- **[MCP Servers](./MCP-SERVERS.md)** - Model Context Protocol integration
-- **[Security](./SECURITY.md)** - Security policies and reporting
-
-## Architecture
-
-This is a monorepo managed with npm workspaces containing:
-
-- **frontend**: React-based accessible user interface
-- **backend**: Express API server
-- **services/deafauth**: DeafAUTH authentication service with MCP server support
-- **services/pinksync**: Real-time synchronization service
-- **services/fibonrose**: Mathematical optimization engine
-- **services/accessibility-nodes**: Modular accessibility features
-- **ai**: AI services for deaf-first workflows
-
-## Prerequisites
-
-- Node.js >= 20.0.0
-- npm >= 10.0.0
-- PostgreSQL (for backend and deafauth)
-- Redis (for pinksync)
 
 ## Quick Start
 
-1. Clone the repository:
-```bash
-git clone https://github.com/pinkycollie/Deaf-First-Platform.git
-cd Deaf-First-Platform
-```
+Requirements:
 
-2. Install dependencies:
+- Node.js 20 or newer
+- npm 10 or newer
+- PostgreSQL for database-backed services
+- Redis for synchronization features
+
 ```bash
 npm install
-```
-
-3. Set up environment variables:
-```bash
 cp .env.example .env
-# Edit .env with your configuration
-```
-
-4. Run all services in development mode:
-```bash
+npm run build
 npm run dev
 ```
 
-## Development Scripts
-
-### Run all services
-```bash
-npm run dev
-```
-
-### Run individual services
-```bash
-npm run dev:frontend    # Frontend only
-npm run dev:backend     # Backend only
-npm run dev:deafauth    # DeafAUTH only
-npm run dev:pinksync    # PinkSync only
-npm run dev:fibonrose   # FibonRose only
-npm run dev:a11y        # Accessibility nodes only
-```
-
-### Build
-```bash
-npm run build           # Build all workspaces
-```
-
-### Testing
-```bash
-npm run test            # Run all tests
-npm run test:e2e        # Run end-to-end tests
-```
-
-### Code Quality
-```bash
-npm run lint            # Lint all workspaces
-npm run format          # Format code with Prettier
-npm run type-check      # TypeScript type checking
-```
-
-### Database
-```bash
-npm run db:setup        # Setup databases
-npm run db:migrate      # Run migrations
-npm run db:seed         # Seed databases
-```
-
-### Docker
-```bash
-npm run docker:up       # Start all services with Docker
-npm run docker:down     # Stop Docker services
-npm run docker:logs     # View Docker logs
-npm run build:docker    # Build Docker images
-```
-
-## Webhook System
-
-The platform includes a comprehensive webhook system for real-time event notifications:
+Run individual workspaces:
 
 ```bash
-# Start backend with webhook support
+npm run dev:frontend
 npm run dev:backend
-
-# Access webhook API at http://localhost:3000/api/webhooks
+npm run dev:deafauth
+npm run dev:pinksync
+npm run dev:fibonrose
+npm run dev:a11y
 ```
 
-**Features:**
-- Register and manage webhooks via REST API
-- Receive webhooks from external services (Xano, Stripe, etc.)
-- HMAC-SHA256 signature verification
-- 12 predefined event types (user, auth, document, accessibility, sync, AI)
-- Webhook delivery tracking and history
-- Test endpoints for development
+Docker Compose is available for the local deployment stack:
 
-**Documentation:**
-- [Quick Start Guide](./QUICKSTART-WEBHOOKS.md) - Get started in minutes
-- [API Reference](./WEBHOOK-API.md) - Complete API documentation
-- [Migration Guide](./WEBHOOK-MIGRATION-GUIDE.md) - Migrate from Xano
-
-## MCP Server Support
-
-The platform includes Model Context Protocol (MCP) server support in several services:
-
-- **DeafAUTH**: Authentication and user management
-- **PinkSync**: Real-time data synchronization
-- **FibonRose**: Mathematical optimization
-- **Accessibility Nodes**: Accessibility features API
-- **AI Services**: AI-powered workflows
-
-To run MCP servers individually:
 ```bash
-npm run mcp --workspace=services/deafauth
-npm run mcp --workspace=services/pinksync
-npm run mcp --workspace=services/fibonrose
-npm run mcp --workspace=services/accessibility-nodes
-npm run mcp --workspace=ai
+npm run docker:up
+npm run docker:logs
+npm run docker:down
 ```
 
-## Workspaces
+## Repository Guides
 
-Each workspace is independently versioned and can be developed, tested, and deployed separately.
+- [`QUICKSTART.md`](QUICKSTART.md) - local development and MCP setup
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) - system design
+- [`MCP-SERVERS.md`](MCP-SERVERS.md) - MCP tools and configuration
+- [`DEPLOYMENT-RUNBOOK.md`](DEPLOYMENT-RUNBOOK.md) - deployment operations
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) - contribution workflow
+- [`SECURITY.md`](SECURITY.md) - security policy
+- [`.env.example`](.env.example) - environment variables
 
-### Frontend (@deaf-first/frontend)
-- React 18 with TypeScript
-- Vite for fast development
-- Accessible UI components
-- Sign language support
+## Validation
 
-### Backend (@deaf-first/backend)
-- Express.js REST API
-- PostgreSQL database
-- JWT authentication
-- RESTful endpoints
-
-### DeafAUTH (@mbtq/deafauth)
-- Specialized authentication service
-- Accessible authentication flows
-- MCP server for auth operations
-- User preference management
-
-### PinkSync (@mbtq/pinksync)
-- Real-time WebSocket synchronization
-- Redis-based pub/sub
-- MCP server for sync operations
-- Event-driven architecture
-
-### FibonRose (@mbtq/fibonrose)
-- Mathematical optimization algorithms
-- Fibonacci-based scheduling
-- MCP server for optimization queries
-- Performance analytics
-
-### Accessibility Nodes (@mbtq/accessibility-nodes)
-- Modular accessibility features
-- Sign language interpretation
-- Visual accessibility enhancements
-- MCP server for accessibility APIs
-
-### AI Services (@mbtq/ai)
-- AI-powered workflows
-- Natural language processing
-- Sign language generation
-- MCP server for AI operations
-
-## Environment Variables
-
-Create a `.env` file in the root directory:
-
-```env
-# Database
-DATABASE_URL=postgresql://user:password@localhost:5432/deafirst
-DEAFAUTH_DATABASE_URL=postgresql://user:password@localhost:5432/deafauth
-
-# Redis
-REDIS_URL=redis://localhost:6379
-
-# JWT
-JWT_SECRET=your-secret-key
-JWT_EXPIRY=7d
-
-#Paseto
-
-# Frontend
-VITE_API_URL=http://localhost:3000
-VITE_WS_URL=ws://localhost:3001
-
-# Services Pending
-DEAFAUTH_PORT=3002
-PINKSYNC_PORT=3003
-FIBONROSE_PORT=3004
-A11Y_PORT=3005
-AI_PORT=8###
-
-# MagicianCore Services
-OPENAI_API_KEY=your-openai-key
-
-# Webhook Configuration
-WEBHOOK_SECRET=your-webhook-secret-key-here
+```bash
+npm test
+npm run test:coverage
+npm run lint
+npm run type-check
+npm run format:check
 ```
+
+OpenAPI specifications are stored alongside their services. Use `npm run validate:openapi` and `npm run generate:sdk` when working on API contracts or generated clients.
 
 ## Contributing
 
-We welcome contributions! Please read our [CONTRIBUTING.md](./CONTRIBUTING.md) guide before submitting PRs.
+Use an issue or pull request for proposed changes, keep policy rules in Rego with focused test cases, and preserve auditability across identity and accessibility decisions.
 
-### Quick Contribution Steps
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes following our [code standards](./CONTRIBUTING.md#code-standards)
-4. Run tests and linting (`npm run lint && npm run test`)
-5. Commit your changes (`git commit -m 'feat: add amazing feature'`)
-6. Push to your branch (`git push origin feature/amazing-feature`)
-7. Open a Pull Request
-
-### Development Guidelines
-
-- Follow the [Conventional Commits](https://www.conventionalcommits.org/) specification
-- Maintain WCAG 2.1 AAA accessibility compliance
-- Write tests for new features
-- Update documentation as needed
-- Ensure all CI checks pass
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for repository guidelines.
 
 ## License
 
-MIT License - see LICENSE file for details
-
-## Author
-
-360 Magicians
-
-## Keywords
-
-- Deaf-first design
-- Accessibility
-- SaaS ecosystem
-- modules workflows
-- http platform management 
-- Real-time synchronization
-- Sign language support
-=======
-# MBTQ Deaf-First Platform
-
-A comprehensive platform built with deaf-first principles, providing accessible financial services, AI-powered assistance, and decentralized governance.
-
-## 📚 MBTQ Universe Components
-
-This repository contains OpenAPI specifications for all five core services of the MBTQ Universe:
-
-### 1. **DeafAUTH - Identity Cortex**
-Secure authentication system designed with deaf-first principles.
-
-- **Location**: `services/deafauth/`
-- **Base URL**: `https://api.mbtquniverse.com/auth`
-- **Documentation**: [DeafAUTH README](services/deafauth/README.md)
-- **OpenAPI Spec**: [openapi.yaml](services/deafauth/openapi/openapi.yaml)
-
-### 2. **PinkSync - Accessibility Engine**
-Real-time accessibility features and synchronization.
-
-- **Location**: `services/pinksync/`
-- **Base URL**: `https://api.mbtquniverse.com/sync`
-- **Documentation**: [PinkSync README](services/pinksync/README.md)
-- **OpenAPI Spec**: [openapi.yaml](services/pinksync/openapi/openapi.yaml)
-
-### 3. **Fibonrose - Trust & Blockchain**
-Decentralized trust and verification layer.
-
-- **Location**: `services/fibonrose/`
-- **Base URL**: `https://api.mbtquniverse.com/blockchain`
-- **Documentation**: [Fibonrose README](services/fibonrose/README.md)
-- **OpenAPI Spec**: [openapi.yaml](services/fibonrose/openapi/openapi.yaml)
-
-### 4. **360Magicians - AI Agents**
-Intelligent automation and assistance agents.
-
-- **Location**: `services/magicians/`
-- **Base URL**: `https://api.mbtquniverse.com/ai`
-- **Documentation**: [360Magicians README](services/magicians/README.md)
-- **OpenAPI Spec**: [openapi.yaml](services/magicians/openapi/openapi.yaml)
-
-### 5. **MBTQ DAO - Governance**
-Decentralized governance and community management.
-
-- **Location**: `services/dao/`
-- **Base URL**: `https://api.mbtquniverse.com/dao`
-- **Documentation**: [DAO README](services/dao/README.md)
-- **OpenAPI Spec**: [openapi.yaml](services/dao/openapi/openapi.yaml)
-
-## 🚀 Features
-
-✔ All endpoints documented with OpenAPI 3.1  
-✔ Standardized responses across all services  
-✔ Shared DeafAUTH security scheme  
-✔ Tags, components, pagination, error schemas  
-✔ Cloudflare-friendly JSON-only style  
-✔ **Automated API testing with Jest**  
-✔ **SDK generation (TypeScript + Python)**  
-✔ Production-ready specifications  
-
-## 🔐 Authentication
-
-All MBTQ Universe services use DeafAUTH for authentication. Include the Bearer token in the Authorization header:
-
-```bash
-Authorization: Bearer <your_token>
-```
-
-### Getting Started with Authentication
-
-1. Register a new user:
-```bash
-curl -X POST https://api.mbtquniverse.com/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email": "user@example.com", "password": "secure_password"}'
-```
-
-2. Login to get tokens:
-```bash
-curl -X POST https://api.mbtquniverse.com/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email": "user@example.com", "password": "secure_password"}'
-```
-
-3. Use the access token for API calls:
-```bash
-curl -X GET https://api.mbtquniverse.com/sync/status \
-  -H "Authorization: Bearer <your_access_token>"
-```
-
-## 📦 API Endpoints Overview
-
-**Note:** The endpoints below show full paths including the service prefix (e.g., `/auth/`, `/sync/`). In the OpenAPI specifications, these are defined as relative paths (e.g., `/register`, `/status`) with the base URL specified in the `servers` section.
-
-### DeafAUTH Endpoints
-
-- `POST /auth/register` - User registration
-- `POST /auth/login` - User authentication
-- `GET /auth/verify` - Token verification
-- `POST /auth/refresh` - Token refresh
-
-### PinkSync Endpoints
-
-- `GET /sync/status` - Check synchronization status
-- `POST /sync/preferences` - Update accessibility preferences
-- `GET /sync/features` - List available accessibility features
-
-### Fibonrose Endpoints
-
-- `POST /blockchain/verify` - Verify blockchain transaction
-- `GET /blockchain/trust-score` - Get trust score
-- `POST /blockchain/record` - Record new transaction
-
-### 360Magicians Endpoints
-
-Comprehensive AI agent platform with 60+ endpoints including:
-
-- Agent management (CRUD operations)
-- Task execution and workflow orchestration
-- Memory and context management
-- File ingestion and RAG search
-- Tool registration and management
-- Scheduling and webhooks
-- Analytics and cost tracking
-
-See [360Magicians README](services/magicians/README.md) for complete endpoint list.
-
-### DAO Endpoints
-
-- `GET /dao/proposals` - List governance proposals
-- `POST /dao/vote` - Submit vote
-- `GET /dao/members` - List DAO members
-
-## 🔧 Environment Configuration
-
-Copy `.env.example` to `.env` and configure your environment variables:
-
-```bash
-cp .env.example .env
-```
-
-See [.env.example](.env.example) for all required configuration options.
-
-## 🌐 Integration Notes
-
-### Google API & AI SDKs
-
-**Google Cloud Integration:**
-
-- Google Cloud Vision API for visual accessibility features
-- Google Speech-to-Text for real-time captioning
-- Google Translate API for multi-language support
-- PinkSync API acts as an API broker network for partners' APIs that enhance deaf accessibility
-
-**AI SDK Integration:**
-
-The platform uses multiple AI models for comprehensive coverage:
-
-- **OpenAI**: GPT-4, GPT-4 Turbo for natural language processing
-- **Anthropic**: Claude 3 for advanced reasoning
-- **Google**: Gemini Pro for multimodal tasks
-- **TensorFlow.js**: Client-side AI processing
-- **Hugging Face Transformers**: Specialized accessibility models
-
-## 🔄 Integration with Other Repositories
-
-This platform integrates with several related repositories:
-
-- [pinkycollie/pinksync](https://github.com/pinkycollie/pinksync) - Fastify-based accessibility engine
-- [pinkycollie/deafauth-ecosystem](https://github.com/pinkycollie/deafauth-ecosystem) - Authentication ecosystem
-- [pinkycollie/fibonrose](https://github.com/pinkycollie/fibonrose) - Blockchain trust layer
-- [pinkycollie/pinkflow](https://github.com/pinkycollie/pinkflow) - Hub pipeline integrator
-
-## 🧪 Testing & Validation
-
-### Automated API Testing
-
-Run comprehensive API tests for all services:
-
-```bash
-# Install dependencies
-npm install
-
-# Run all tests
-npm test
-
-# Run tests with coverage
-npm run test:coverage
-
-# Run specific service tests
-npm test -- tests/deafauth
-npm test -- tests/pinksync
-npm test -- tests/magicians
-```
-
-See [tests/README.md](tests/README.md) for detailed testing documentation.
-
-### OpenAPI Validation
-
-Validate all OpenAPI specifications:
-
-```bash
-# Validate specs
-npm run validate:openapi
-```
-
-All specifications are validated and ready for:
-
-- Documentation generation
-- SDK generation (TypeScript, Python, Go, etc.)
-- API gateway configuration
-- Testing and mocking
-
-### SDK Generation
-
-Generate client SDKs from OpenAPI specifications:
-
-```bash
-# Generate TypeScript SDK
-npm run generate:sdk:typescript
-
-# Generate Python SDK
-npm run generate:sdk:python
-
-# Generate all SDKs
-npm run generate:sdk
-```
-
-Generated SDKs will be in the `sdks/` directory. See [SDK.md](SDK.md) for detailed documentation and usage examples.
-
-## 📚 Middleware Examples
-
-### DeafAUTH Middleware (Node.js/Express)
-
-```javascript
-const deafAuthMiddleware = async (req, res, next) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  
-  if (!token) {
-    return res.status(401).json({ error: 'No token provided' });
-  }
-  
-  try {
-    const decoded = await verifyDeafAuthToken(token);
-    req.user = decoded;
-    next();
-  } catch (error) {
-    return res.status(403).json({ error: 'Invalid token' });
-  }
-};
-
-module.exports = deafAuthMiddleware;
-```
-
-### PinkSync Middleware (Node.js/Express)
-
-```javascript
-const pinkSyncMiddleware = async (req, res, next) => {
-  const userId = req.user?.id;
-  
-  if (userId) {
-    const preferences = await getPinkSyncPreferences(userId);
-    req.accessibilityPrefs = preferences;
-  }
-  
-  next();
-};
-
-module.exports = pinkSyncMiddleware;
-```
-
-## 🎯 Quick Start for Developers
-
-### 1. Clone and Install
-
-```bash
-# Clone the repository
-git clone https://github.com/pinkycollie/DEAF-FIRST-PLATFORM.git
-cd DEAF-FIRST-PLATFORM
-
-# Install dependencies
-npm install
-```
-
-### 2. Validate OpenAPI Specifications
-
-```bash
-npm run validate:openapi
-```
-
-### 3. Run Tests
-
-```bash
-# Run all tests
-npm test
-
-# Run with coverage
-npm run test:coverage
-```
-
-### 4. Generate SDKs
-
-```bash
-# Generate TypeScript SDK
-npm run generate:sdk:typescript
-
-# Generate Python SDK
-npm run generate:sdk:python
-```
-
-### 5. Use Generated SDKs
-
-See [SDK.md](SDK.md) for usage examples with TypeScript and Python.
-
-## 🎯 Next Steps
-
-### Generate Documentation
-
-Generate interactive API documentation:
-
-```bash
-# TypeScript SDK
-openapi-generator-cli generate \
-  -i services/deafauth/openapi/openapi.yaml \
-  -g typescript-axios \
-  -o sdks/typescript/deafauth
-
-# Python SDK
-openapi-generator-cli generate \
-  -i services/deafauth/openapi/openapi.yaml \
-  -g python \
-  -o sdks/python/deafauth
-```
-
-### Option 2: Deploy with Cloudflare Workers
-
-Each service can be deployed as a Cloudflare Worker for edge computing benefits.
-
-### Option 3: Generate API Documentation
-
-Use Redoc, Swagger UI, or other documentation tools to generate interactive API documentation.
-
-### Option 4: Set Up CI/CD
-
-Implement automated testing, validation, and deployment for all services.
-
-## 📖 Additional Documentation
-
-- [Complete Infrastructure Overview](infrastructure.md)
-- Individual service README files in each service directory
-- OpenAPI specifications in `services/*/openapi/openapi.yaml`
-
-## 🤝 Contributing
-
-Contributions are welcome! Please ensure all changes maintain accessibility standards and deaf-first principles.
-
-## 📄 License
-
-See LICENSE file for details.
-
-## 🌟 Acknowledgments
-
-Built with deaf-first principles and a commitment to accessibility for all.
->>>>>>> e961430
+MIT. See [`LICENSE`](LICENSE).
